@@ -17,15 +17,16 @@ export default {
       const p = 'https://';
       const routes = {
         amazon: p + 'www.amazon.sa/s?k=' + eq + '&tag=' + (cfg.amazonTag || 'radartawfeer-21') + '&ascsubtag=' + sub,
-        noon: p + 'noon.com' + eq,
-        iherb: p + 'iherb.com' + eq + '&rcode=' + (cfg.iherbCode || 'QCZ5348'),
-        shein: p + 'shein.com' + eq + '/?aff_id=' + (cfg.dcmId || '175482') + '&aff_sub=' + sub,
-        jarir: p + 'jarir.com' + eq + la,
-        extra: p + 'extra.com' + eq + la,
-        niceone: p + 'niceonesa.com' + eq + la,
-        goldenscent: p + 'goldenscent.com' + eq + la,
-        sephora: p + 'www.sephora.sa/ar/search?q=' + eq + la,
-        namshi: p + 'namshi.com' + eq + la,
+        noon: p + 'noon.com' + '/saudi-ar/search/?q=' + eq,
+        iherb: p + 'iherb.com' + '/search?kw=' + eq + '&rcode=' + (cfg.iherbCode || 'QCZ5348'),
+        shein: p + 'shein.com' + '/pdsearch/' + eq + '/?aff_id=' + (cfg.dcmId || '175482') + '&aff_sub=' + sub,
+        jarir: p + 'jarir.com' + '/sa-ar/catalogsearch/result?search=' + eq + la,
+        extra: p + 'extra.com' + '/ar-sa/search/?text=' + eq + la,
+        niceone: p + 'niceonesa.com' + '/ar/search?q=' + eq + la,
+        goldenscent: p + 'goldenscent.com' + '/ar/search?q=' + eq + la,
+        sephora: p + 'www.sephora.sa' + '/ar/search?q=' + eq + la,
+        namshi: p + 'namshi.com' + '/saudi-ar/search/?q=' + eq + la,
+
         nike: p + 'www.nike.sa/ar/search?q=' + eq + '&aff_id=' + (cfg.dcmId || '175482')
       };
       return Response.redirect(routes[store] || routes.amazon, 302);
