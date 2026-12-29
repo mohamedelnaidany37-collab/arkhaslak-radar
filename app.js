@@ -89,7 +89,7 @@
 
     matched.sort((a, b) => a.num - b.num);
     const prodImg = matched.find(x => x.img)?.img || '';
-    const shortUrl = window.location.origin + '/?p=' + encodeURIComponent(query) + (activeRef !== 'direct' ? '&ref=' + activeRef : '');
+    const shortUrl = window.location.origin + '/?p=' + query.trim().replace(/\s+/g, '+') + (activeRef !== 'direct' ? '&ref=' + activeRef : '');
 
     const rowsHTML = matched.map((m, idx) => {
       const isBest = idx === 0;
