@@ -374,7 +374,7 @@ function parsePriceNum(str) {
 }
 
 function renderUI(initProd, ssrData, origin) {
-    const prices = items.map(i => parsePriceNum(i.price)).filter(n => n > 0);
+
 
   const items = (ssrData && ssrData.shopping) || [];
   const seasonProds = getCurrentSeasonProducts();
@@ -382,7 +382,8 @@ function renderUI(initProd, ssrData, origin) {
   let ssrHtml = '';
 
   if (initProd && items.length > 0) {
-    const prices = items.map(i => parseFloat(String(i.price || '').replace(/[^0-9.]/g, ''))).filter(n => !isNaN(n) && n > 0);
+      const prices = items.map(i => parsePriceNum(i.price)).filter(n => n > 0);
+
     const lowPrice = prices.length ? Math.min(...prices) : 0;
     const highPrice = prices.length ? Math.max(...prices) : 0;
 
