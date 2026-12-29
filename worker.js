@@ -707,14 +707,17 @@ function renderUI(initProd, ssrData, origin) {
         ];
 
         var matched = [];
-        catalog.forEach(function(c) {
-          var hit = items.find(function(i) {
-            return c.m.some(function(w) { return (i.source || '').toLowerCase().indexOf(w) !== -1; });
+                catalog.forEach(function(c) {
+          var hits = items.filter(function(i) {
+            return i.price && c.m.some(function(w) { return (i.source || '').toLowerCase().indexOf(w) !== -1; });
           });
-          if (hit && hit.price) {
-            matched.push({ k: c.k, n: c.n, cp: c.cp, price: hit.price, num: parsePrice(hit.price), img: hit.imageUrl });
+          if (hits.length > 0) {
+            hits.sort(function(a, b) { return parsePrice(a.price) - parsePrice(b.price); });
+            var bestHit = hits[0];
+            matched.push({ k: c.k, n: c.n, cp: c.cp, price: bestHit.price, num: parsePrice(bestHit.price), img: bestHit.imageUrl });
           }
         });
+
 
         if (matched.length === 0 && items.length > 0) {
           matched = items.slice(0, 5).map(function(i) {
