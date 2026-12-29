@@ -392,7 +392,7 @@ function renderUI(initProd, ssrData, origin) {
           highPrice: highPrice,
           offerCount: items.length
         }
-      }) + '</script>';
+    }) + '</scr' + 'ipt>'; 
     }
 
     ssrHtml = '<div class="card"><div class="card-top"><div><h2>مقارنة أسعار ' + safeProd + ' في السعودية (تحديث مباشر)</h2><p style="font-size:0.84rem; color:var(--muted);">أقل سعر مسجل: <strong>' + lowPrice + ' ر.س</strong> — جاري تحديث العروض الحية...</p></div></div><div>' +
@@ -408,10 +408,11 @@ function renderUI(initProd, ssrData, origin) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>\${safeProd ? 'أرخص سعر ' + safeProd + ' في السعودية اليوم (أمازون vs نون vs جرير) | أرخصلك' : 'أرخصلك السعودية | محرك مقارنة الأسعار والكوبونات الذكي'}</title>
-  <meta name="description" content="قارن أسعار \${safeProd || 'أشهر المنتجات'} في أمازون السعودية، نون، جرير، إكسترا، شي إن، وأي هيرب بالريال السعودي مع كوبونات خصم فورية.">
-  <link rel="canonical" href="origin/{safeProd ? '?p=' + encodeURIComponent(initProd) : ''}">
-  \${schemaJson}
+    <title>${safeProd ? 'أرخص سعر ' + safeProd + ' في السعودية اليوم (أمازون vs نون vs جرير) | أرخصلك' : 'أرخصلك السعودية | محرك مقارنة الأسعار والكوبونات الذكي'}</title>
+  <meta name="description" content="قارن أسعار ${safeProd || 'أشهر المنتجات'} في أمازون السعودية، نون، جرير، إكسترا، شي إن، وأي هيرب بالريال السعودي مع كوبونات خصم فورية.">
+  <link rel="canonical" href="${origin}/${safeProd ? '?p=' + encodeURIComponent(initProd) : ''}">
+  ${schemaJson}
+
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root { --primary: #006c35; --dark: #004d26; --gold: #d97706; --bg: #f4f7f5; --card: #fff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
