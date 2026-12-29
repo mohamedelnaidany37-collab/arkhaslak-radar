@@ -827,8 +827,106 @@ function renderUI(initProd, ssrData, origin) {
         var details = document.getElementById('wDetails').value.trim();
         if (!details) return toast('اكتب بيانات الحساب');
         var r = await fetch('/api/affiliate', { method: 'POST', body: JSON.stringify({ action: 'withdraw', username: username, method: method, details: details }) });
-  <title>${safeProd ? 'أرخص سعر ' + safeProd + ' في السعودية اليوم (أمازون vs نون vs جرير) | أرخصلك' : 'أرخصلك السعودية | محرك مقارنة الأسعار والكوبونات الذكي'}</title>
-  <meta name="description" content="قارن أسعار ${safeProd || 'أشهر المنتجات'} في أمازون السعودية، نون، جرير، إكسترا، شي إن، وأي هيرب بالريال السعودي مع كوبونات خصم فورية.">
-  <link rel="canonical" href="${origin}/${safeProd ? '?p=' + encodeURIComponent(initProd) : ''}">
-  ${schemaJson}
-  <link href="https://googleapis.com" rel="stylesheet">
+        var out = await r.json();
+        if (!out.ok) return toast(out.error || 'خطأ');
+        toast('تم إرسال طلب السحب للإدارة بنجاح!');
+      });
+
+      document.getElementById('admLoginBtn').addEventListener('click', async function() {
+        admPass = document.getElementById('admPass').value;
+        var r = await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'dashboard' }) });
+        var d = await r.json();
+        if (!d.ok) return toast(d.error || 'خطأ');
+        document.getElementById('admLogin').style.display = 'none';
+        document.getElementById('admPanel').style.display = 'block';
+        document.getElementById('stSerper').textContent = (d.stats.serperCalls || 0) + '/2500';
+        document.getElementById('stCache').textContent = d.stats.cacheHits || 0;
+        document.getElementById('stClicks').textContent = d.stats.totalClicks || 0;
+        document.getElementById('cShowBan').checked = d.config.showBanner;
+        document.getElementById('cBanTxt').value = d.config.bannerText;
+        document.getElementById('cBroad').value = d.config.broadcastMsg || '';
+        document.getElementById('cNoon').value = d.config.noonCode;
+        document.getElementById('cIherb').value = d.config.iherbCode;
+        document.getElementById('cLa').value = d.config.linkArabyId || '';
+
+        var storesObj = d.stats.byStore || {};
+        document.getElementById('admStores').innerHTML = Object.keys(storesObj).map(function(k) {
+          return '<div>🏪 <strong>' + k + '</strong>: ' + storesObj[k] + ' نقرة</div>';
+        }).join('') || 'لا توجد نقرات مسجلة بعد';
+
+        document.getElementById('admTopAffs').innerHTML = d.affiliates.slice(0, 10).map(function(a, i) {
+          var msgs = a.messages || [];
+          var lastMsg = msgs.length ? msgs[msgs.length - 1].text : 'لا يوجد';
+          return '<div style="border-bottom:1px solid #e2e8f0; padding:6px 0;"><strong>#' + (i + 1) + ' ' + a.username + '</strong> (' + a.country + ') — نقرات: ' + a.clicks + ' | مبيعات: ' + (a.sales || 0) + ' | رصيد: ' + a.balance + ' ر.س<br><small>آخر رسالة: ' + lastMsg + '</small> <button class="btn-ad" data-reply="' + a.username + '">رد ↩</button> <button class="btn-ad" style="background:#dcfce7;" data-credit="' + a.username + '">+ عمولة مؤكدة 💰</button></div>';
+        }).join('') || 'لا يوجد مسوقين بعد';
+
+        document.getElementById('admWithdraws').innerHTML = d.withdrawals.map(function(w) {
+          return '<div>💸 <strong>' + w.username + '</strong> (' + w.country + ') — ' + w.method + ': ' + w.details + ' (' + w.amount + ' ر.س)</div>';
+        }).join('') || 'لا توجد طلبات سحب';
+      });
+
+      document.getElementById('admTopAffs').addEventListener('click', async function(e) {
+        var repUser = e.target.getAttribute('data-reply');
+        if (repUser) {
+          var msg = prompt('اكتب ردك الخاص للمسوق ' + repUser + ':');
+          if (!msg) return;
+          await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'replyAff', targetUser: repUser, msg: msg }) });
+          toast('تم إرسال الرد للمسوق ' + repUser);
+        }
+        var credUser = e.target.getAttribute('data-credit');
+        if (credUser) {
+          var amount = prompt('أدخل قيمة العمولة المؤكدة بالريال السعودي للمسوق ' + credUser + ':');
+          if (!amount || isNaN(amount)) return;
+          await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'creditAff', targetUser: credUser, amount: amount }) });
+          toast('تمت إضافة ' + amount + ' ر.س إلى رصيد ' + credUser);
+        }
+      });
+
+      document.getElementById('runAgentBtn').addEventListener('click', async function() {
+        var btn = document.getElementById('runAgentBtn');
+        btn.textContent = '⏳ جاري سحب الأسعار وحقن صفحات SEO...';
+        btn.disabled = true;
+        var products = document.getElementById('agentProds').value;
+        var r = await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'runAutoAgent', products: products }) });
+        var out = await r.json();
+        btn.textContent = '⚡ تشغيل الوكيل وحقن الصفحات في جوجل';
+        btn.disabled = false;
+        if (out.ok) toast('✅ نجح الوكيل! تم تحديث وحقن ' + out.count + ' من ' + out.total + ' منتج في خريطة جوجل!');
+        else toast(out.error || 'حدث خطأ');
+      });
+
+      document.getElementById('saveCfgBtn').addEventListener('click', async function() {
+        var days = parseInt(document.getElementById('cDays').value) || 10;
+        var newCfg = {
+          serperKey: document.getElementById('cSerper').value.trim(),
+          showBanner: document.getElementById('cShowBan').checked,
+          bannerText: document.getElementById('cBanTxt').value,
+          countdownEnd: Date.now() + days * 86400000,
+          broadcastMsg: document.getElementById('cBroad').value,
+          noonCode: document.getElementById('cNoon').value.trim(),
+          iherbCode: document.getElementById('cIherb').value.trim(),
+          linkArabyId: document.getElementById('cLa').value.trim()
+        };
+        await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'saveConfig', config: newCfg }) });
+        toast('تم حفظ الإعدادات وتحديث التايمر!');
+      });
+
+      document.getElementById('clrCacheBtn').addEventListener('click', async function() {
+        await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'clearCache' }) });
+        toast('تم مسح الكاش السحابي!');
+      });
+
+      document.getElementById('langBtn').addEventListener('click', function() {
+        lang = lang === 'ar' ? 'en' : 'ar';
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('langBtn').textContent = lang === 'ar' ? 'EN' : 'عربي';
+        document.getElementById('hTitle').textContent = lang === 'ar' ? 'قارن الأسعار الحقيقية في متاجر السعودية بضغطة زر!' : 'Compare Real Prices Across Top Saudi Stores Instantly!';
+        document.getElementById('sBtn').textContent = lang === 'ar' ? 'قارن الآن' : 'Compare';
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>`;
+}
