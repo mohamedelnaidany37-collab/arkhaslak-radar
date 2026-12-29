@@ -667,13 +667,19 @@ function renderUI(initProd, ssrData, origin) {
         }).join('');
       }
 
-      function parsePrice(str) {
+            function parsePrice(str) {
         if (!str) return 9999999;
         var arabicNums = '٠١٢٣٤٥٦٧٨٩';
-        var e = String(str).replace(/[٠-٩]/g, function(d) { return arabicNums.indexOf(d); });
-        var n = parseFloat(e.replace(/[^0-9.]/g, ''));
+        var e = String(str)
+          .replace(/[٠-٩]/g, function(d) { return arabicNums.indexOf(d); })
+          .replace(/٬/g, '')
+          .replace(/,/g, '')
+          .replace(/٫/g, '.');
+        var m = e.match(/[0-9]+(\.[0-9]+)?/);
+        var n = m ? parseFloat(m[0]) : 9999999;
         return isNaN(n) || n <= 0 ? 9999999 : n;
       }
+
 
       async function doSearch(query) {
         var st = document.getElementById('stBar');
