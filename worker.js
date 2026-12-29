@@ -368,15 +368,17 @@ function escHtml(str) {
 function parsePriceNum(str) {
   if (!str) return 0;
   const ar = '٠١٢٣٤٥٦٧٨٩';
-  const clean = String(str).replace(/[٠-٩]/g, d => ar.indexOf(d)).replace(/[\u066C,]/g, '').replace(/\u066B/g, '.');
+  const clean = String(str).replace(/[٠-٩]/g, d => ar.indexOf(d)).split(',').join('').split('٬').join('').replace('٫', '.');
+  const m = clean.match(/[0-9]+(\.[0-9]+)?/);
+  return m ? parseFloat(m[0]) : 0;
+}
 
-        var e = String(str).replace(/[٠-٩]/g, function(d) { return arabicNums.indexOf(d); }).replace(/[\u066C,]/g, '').replace(/\u066B/g, '.');
-  
-
-
+function renderUI(initProd, ssrData, origin) {
+  const safeProd = escHtml(initProd);
   const items = (ssrData && ssrData.shopping) || [];
   const seasonProds = getCurrentSeasonProducts();
   let schemaJson = '';
+
   let ssrHtml = '';
 
   if (initProd && items.length > 0) {
@@ -668,11 +670,8 @@ function parsePriceNum(str) {
             function parsePrice(str) {
         if (!str) return 9999999;
         var arabicNums = '٠١٢٣٤٥٦٧٨٩';
-        var e = String(str)
-          .replace(/[٠-٩]/g, function(d) { return arabicNums.indexOf(d); })
-          .replace(/٬/g, '')
-          .replace(/,/g, '')
-          .replace(/٫/g, '.');
+ var e = String(str).replace(/[٠-٩]/g, function(d) { return arabicNums.indexOf(d); }).split(',').join('').split('٬').join('').replace('٫', '.');
+
         var m = e.match(/[0-9]+(\.[0-9]+)?/);
         var n = m ? parseFloat(m[0]) : 9999999;
         return isNaN(n) || n <= 0 ? 9999999 : n;
