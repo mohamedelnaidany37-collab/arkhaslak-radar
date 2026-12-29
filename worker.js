@@ -189,7 +189,7 @@ export default {
             return new Response(JSON.stringify({ ok: true, stats, config: cfg, withdrawals, affiliates }), { headers });
           }
 
-          if (body.action === 'runAutoAgent' && env.RADAR_DB) {
+          if (body.action === 'runAutoAgent' ) {
             const customList = (body.products || '').split('\n').map(x => x.trim()).filter(Boolean);
             const targets = customList.length > 0 ? customList.slice(0, 12) : getCurrentSeasonProducts().slice(0, 8);
             let fetchedCount = 0;
