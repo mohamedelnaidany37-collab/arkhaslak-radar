@@ -365,9 +365,17 @@ function escHtml(str) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m];
   });
 }
+function parsePriceNum(str) {
+  if (!str) return 0;
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  const clean = String(str).replace(/[٠-٩]/g, d => ar.indexOf(d)).replace(/٬/g, '').replace(/,/g, '').replace(/٫/g, '.');
+  const m = clean.match(/[0-9]+(\.[0-9]+)?/);
+  return m ? parseFloat(m[0]) : 0;
+}
 
 function renderUI(initProd, ssrData, origin) {
-  const safeProd = escHtml(initProd);
+    const prices = items.map(i => parsePriceNum(i.price)).filter(n => n > 0);
+
   const items = (ssrData && ssrData.shopping) || [];
   const seasonProds = getCurrentSeasonProducts();
   let schemaJson = '';
