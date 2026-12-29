@@ -309,15 +309,15 @@ async function fetchAndCacheProduct(env, rawQuery) {
   }
   return { ...payload, fromCache: false };
 }
-
 function filterAccessories(query, items) {
   const qLower = query.toLowerCase();
   const isMainDevice = /(آيفون|ايفون|iphone|جالكسي|galaxy|ايباد|ipad|ماك بوك|macbook|بلايستيشن|ps5|شاشة|tv|ماكينة|قلاية|مكنسة|سماعة|airpods|ساعة)/i.test(qLower);
   if (!isMainDevice) return items;
-  const junkWords = /(كفر|جراب|حافظة|غلاف|استيكر|حماية شاشة|شاحن|كيبل|سلك|قطعة غيار|فلتر|حامل|base|case|cover|strap|cable|charger)/i;
+  const junkWords = /(كفر|جراب|حافظة|غلاف|استيكر|حماية شاشة|شاحن|كيبل|سلك|قطعة غيار|فلتر|حامل|مجدد|مستعمل|renewed|refurbished|base|case|cover|strap|cable|charger)/i;
   const filtered = items.filter(i => !junkWords.test(i.title || ''));
   return filtered.length > 0 ? filtered : items;
 }
+
 
 async function bumpStat(env, field) {
   if (!env.RADAR_DB) return;
