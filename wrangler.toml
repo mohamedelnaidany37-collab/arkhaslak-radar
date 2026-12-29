@@ -7,4 +7,4 @@ crons = ["0 6 * * *"]
 
 [[kv_namespaces]]
 binding = "RADAR_DB"
-id = "ضع_هنا_معرف_KV_الخاص_بك"
+id = "45b568d52c59496c90f048b74834f3b5"
