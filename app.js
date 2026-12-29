@@ -58,19 +58,24 @@
     const data = await r.json();
     const items = data.shopping || [];
 
-    const catalog = [
+    const activeCatalog = [
       { k: 'amazon', n: 'أمازون السعودية', m: ['amazon', 'أمازون'], cp: '' },
       { k: 'noon', n: 'نون السعودية', m: ['noon', 'نون'], cp: cfg.noonCode || 'NDB357' },
-      { k: 'jarir', n: 'مكتبة جرير', m: ['jarir', 'جرير'], cp: '' },
-      { k: 'extra', n: 'إكسترا (eXtra)', m: ['extra', 'اكسترا', 'إكسترا'], cp: '' },
       { k: 'iherb', n: 'أي هيرب (iHerb)', m: ['iherb', 'اي هيرب'], cp: cfg.iherbCode || 'QCZ5348' },
       { k: 'shein', n: 'شي إن (SHEIN)', m: ['shein', 'شي ان'], cp: '' },
+      { k: 'nike', n: 'نايك السعودية', m: ['nike', 'نايك'], cp: '' }
+    ];
+
+    const laCatalog = cfg.linkArabyId ? [
+      { k: 'jarir', n: 'مكتبة جرير', m: ['jarir', 'جرير'], cp: '' },
+      { k: 'extra', n: 'إكسترا (eXtra)', m: ['extra', 'اكسترا', 'إكسترا'], cp: '' },
       { k: 'niceone', n: 'نايس ون', m: ['niceone', 'نايس ون'], cp: '' },
       { k: 'goldenscent', n: 'قولدن سنت', m: ['goldenscent', 'قولدن سنت'], cp: '' },
       { k: 'sephora', n: 'سيفورا السعودية', m: ['sephora', 'سيفورا'], cp: '' },
-      { k: 'namshi', n: 'نمشي', m: ['namshi', 'نمشي'], cp: '' },
-      { k: 'nike', n: 'نايك السعودية', m: ['nike', 'نايك'], cp: '' }
-    ];
+      { k: 'namshi', n: 'نمشي', m: ['namshi', 'نمشي'], cp: '' }
+    ] : [];
+
+    const catalog = [...activeCatalog, ...laCatalog];
 
     let matched = [];
     catalog.forEach(c => {
@@ -78,12 +83,8 @@
       if (hit && hit.price) matched.push({ ...c, price: hit.price, num: parsePrice(hit.price), img: hit.imageUrl });
     });
 
-    if (matched.length === 0 && items.length > 0) {
-      matched = items.slice(0, 5).map(i => ({ k: 'amazon', n: i.source || 'متجر سعودي', price: i.price, num: parsePrice(i.price), cp: '', img: i.imageUrl }));
-    }
-
     if (matched.length === 0) {
-      st.textContent = '⚠️ تأكد من إضافة مفتاح Serper الصحيح في لوحة الأدمن ⚙ ثم مسح الكاش لعرض الأسعار الحقيقية.';
+      st.textContent = '⚠️ لم يتوفر عرض لهذا المنتج في المتاجر المفعّلة حالياً، جرّب البحث باسم آخر أو باللغة الإنجليزية.';
       return;
     }
 
