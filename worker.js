@@ -1,3 +1,60 @@
+const SAUDI_CATALOG_BY_SEASON = {
+  winter: [
+    'ماكينة قهوة ديلونجي ديديكا',
+    'دفاية زيت ديلونجي 11 ريشة',
+    'عطر سوفاج ديور 100 مل',
+    'ماكينة قهوة نسبريسو اينيسيا',
+    'عطر بلو دي شانيل او دي بارفان',
+    'مطحنة قهوة بريفيل الذكية',
+    'عطر خمرة لطافة 100 مل',
+    'غلاية ماء كهربائية فيليبس',
+    'ساعة ابل الترا 2',
+    'آيفون 16 برو 256 جيجا',
+    'كولاجين بحري كاليفورنيا جولد',
+    'اوميجا 3 ناو فودز 200 كبسولة'
+  ],
+  ramadan_eid: [
+    'قلاية هوائية فيليبس اكس لارج',
+    'قلاية هوائية نينجا المزدوجة',
+    'عجانة كينوود 1000 واط',
+    'مكنسة روبوت شاومي S10',
+    'محضرة طعام مولينكس',
+    'طقم عطور العربية للعود',
+    'عطر بلاك اوبيوم ايف سان لوران',
+    'سماعة ابل ايربودز برو 2',
+    'شاشة سامسونج سمارت 65 بوصة',
+    'ماكينة قهوة دولتشي غوستو'
+  ],
+  summer_general: [
+    'مكنسة بيسيل لغسيل السجاد',
+    'سماعة سوني WH-1000XM5',
+    'ايباد اير M2 11 انش',
+    'بلايستيشن 5 سليم',
+    'واي بروتين ايزو 100',
+    'سيروم فيتامين سي اوز ناتشورال',
+    'واقي شمس بيوتي اوف جوسون',
+    'ساعة هواوي جي تي 4',
+    'جالكسي S24 الترا 256 جيجا',
+    'ماك بوك اير M3',
+    'داش كام شاومي 70mai',
+    'منقي هواء فيليبس'
+  ]
+};
+
+function getCurrentSeasonProducts() {
+  const month = new Date().getMonth() + 1;
+  const winter = SAUDI_CATALOG_BY_SEASON.winter;
+  const ramadan = SAUDI_CATALOG_BY_SEASON.ramadan_eid;
+  const general = SAUDI_CATALOG_BY_SEASON.summer_general;
+  if (month === 1 || month === 2 || month === 11 || month === 12) {
+    return [...winter, ...general, ...ramadan];
+  }
+  if (month === 3 || month === 4) {
+    return [...ramadan, ...winter, ...general];
+  }
+  return [...general, ...winter, ...ramadan];
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -17,25 +74,32 @@ export default {
       const p = 'https://';
       const routes = {
         amazon: p + 'www.amazon.sa/s?k=' + eq + '&tag=' + (cfg.amazonTag || 'radartawfeer-21') + '&ascsubtag=' + sub,
-        noon: p + 'noon.com' + '/saudi-ar/search/?q=' + eq,
-        iherb: p + 'iherb.com' + '/search?kw=' + eq + '&rcode=' + (cfg.iherbCode || 'QCZ5348'),
-        shein: p + 'shein.com' + '/pdsearch/' + eq + '/?aff_id=' + (cfg.dcmId || '175482') + '&aff_sub=' + sub,
-        jarir: p + 'jarir.com' + '/sa-ar/catalogsearch/result?search=' + eq + la,
-        extra: p + 'extra.com' + '/ar-sa/search/?text=' + eq + la,
-        niceone: p + 'niceonesa.com' + '/ar/search?q=' + eq + la,
-        goldenscent: p + 'goldenscent.com' + '/ar/search?q=' + eq + la,
-        sephora: p + 'www.sephora.sa' + '/ar/search?q=' + eq + la,
-        namshi: p + 'namshi.com' + '/saudi-ar/search/?q=' + eq + la,
-
+        noon: p + 'noon.com' + eq,
+        iherb: p + 'iherb.com' + eq + '&rcode=' + (cfg.iherbCode || 'QCZ5348'),
+        shein: p + 'shein.com' + eq + '/?aff_id=' + (cfg.dcmId || '175482') + '&aff_sub=' + sub,
+        jarir: p + 'jarir.com' + eq + la,
+        extra: p + 'extra.com' + eq + la,
+        niceone: p + 'niceonesa.com' + eq + la,
+        goldenscent: p + 'goldenscent.com' + eq + la,
+        sephora: p + 'www.sephora.sa/ar/search?q=' + eq + la,
+        namshi: p + 'namshi.com' + eq + la,
         nike: p + 'www.nike.sa/ar/search?q=' + eq + '&aff_id=' + (cfg.dcmId || '175482')
       };
       return Response.redirect(routes[store] || routes.amazon, 302);
     }
 
+    if (path === '/robots.txt') {
+      return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml`, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    }
+
     if (path === '/sitemap.xml') {
-      const queries = (env.RADAR_DB && await env.RADAR_DB.get('seo_queries', 'json')) || ['آيفون 16 برو', 'عطر سوفاج ديور', 'واي بروتين ايزو'];
-      const items = queries.map(q => '<url><loc>' + url.origin + '/?p=' + encodeURIComponent(q) + '</loc></url>').join('');
-      return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://sitemaps.org">' + items + '</urlset>', {
+      const saved = (env.RADAR_DB && await env.RADAR_DB.get('seo_queries', 'json')) || [];
+      const merged = Array.from(new Set([...getCurrentSeasonProducts(), ...saved]));
+      const homeUrl = `<url><loc>${url.origin}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`;
+      const items = merged.map(q => `<url><loc>${url.origin}/?p=${encodeURIComponent(q)}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`).join('');
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://sitemaps.org">${homeUrl}${items}</urlset>`, {
         headers: { 'Content-Type': 'application/xml; charset=utf-8' }
       });
     }
@@ -45,44 +109,10 @@ export default {
       try {
         if (path === '/api/search' && request.method === 'POST') {
           const { query } = await request.json();
-          const cleanQ = (query || '').trim().toLowerCase();
-          if (!cleanQ) return new Response(JSON.stringify({ shopping: [] }), { headers });
-
-          const cfg = (env.RADAR_DB && await env.RADAR_DB.get('site_config', 'json')) || getDefaultConfig();
-          const apiKey = cfg.serperKey || env.SERPER_API_KEY;
-          const cacheKey = 'search:' + cleanQ;
-
-          if (env.RADAR_DB) {
-            const cached = await env.RADAR_DB.get(cacheKey, 'json');
-            if (cached && (Date.now() - cached.ts < 12 * 3600 * 1000)) {
-              await bumpStat(env, 'cacheHits');
-              return new Response(JSON.stringify({ ...cached, fromCache: true }), { headers });
-            }
-            const seoList = (await env.RADAR_DB.get('seo_queries', 'json')) || [];
-            if (!seoList.includes(query.trim())) {
-              seoList.unshift(query.trim());
-              await env.RADAR_DB.put('seo_queries', JSON.stringify(seoList.slice(0, 200)));
-            }
-          }
-
-          let shopping = [];
-          if (apiKey) {
-            const sRes = await fetch('https://' + 'google.serper.dev/shopping', {
-              method: 'POST',
-              headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ q: query.trim(), gl: 'sa', hl: 'ar' })
-            });
-            const sData = await sRes.json();
-            shopping = sData.shopping || [];
-            await bumpStat(env, 'serperCalls');
-          }
-
-          const payload = { ts: Date.now(), shopping };
-          if (env.RADAR_DB && shopping.length > 0) {
-            await env.RADAR_DB.put(cacheKey, JSON.stringify(payload), { expirationTtl: 43200 });
-          }
-          return new Response(JSON.stringify({ ...payload, fromCache: false }), { headers });
+          const result = await fetchAndCacheProduct(env, query);
+          return new Response(JSON.stringify(result), { headers });
         }
+
         if (path === '/api/config' && request.method === 'GET') {
           const cfg = (env.RADAR_DB && await env.RADAR_DB.get('site_config', 'json')) || getDefaultConfig();
           const safeCfg = { ...cfg, serperKey: cfg.serperKey ? '***' : '' };
@@ -124,12 +154,13 @@ export default {
 
           if (body.action === 'chat') {
             aff.messages = aff.messages || [];
-            aff.messages.push({ sender: 'aff', text: body.msg, time: new Date().toLocaleTimeString('ar-EG') });
+            aff.messages.push({ sender: 'aff', text: body.msg, time: new Date().toLocaleTimeString('ar-SA') });
             if (env.RADAR_DB) await env.RADAR_DB.put(key, JSON.stringify(aff));
             return new Response(JSON.stringify({ ok: true, messages: aff.messages }), { headers });
           }
 
           if (body.action === 'withdraw' && env.RADAR_DB) {
+            if ((aff.balance || 0) <= 0) return new Response(JSON.stringify({ error: 'لا يوجد رصيد مؤكد للسحب بعد' }), { status: 400, headers });
             const list = (await env.RADAR_DB.get('withdrawals', 'json')) || [];
             list.unshift({ id: Date.now(), username: u, country: aff.country, method: body.method, details: body.details, amount: aff.balance, status: 'pending' });
             await env.RADAR_DB.put('withdrawals', JSON.stringify(list));
@@ -158,6 +189,28 @@ export default {
             return new Response(JSON.stringify({ ok: true, stats, config: cfg, withdrawals, affiliates }), { headers });
           }
 
+          if (body.action === 'runAutoAgent' && env.RADAR_DB) {
+            const customList = (body.products || '').split('\n').map(x => x.trim()).filter(Boolean);
+            const targets = customList.length > 0 ? customList.slice(0, 12) : getCurrentSeasonProducts().slice(0, 8);
+            let fetchedCount = 0;
+            for (const prod of targets) {
+              const res = await fetchAndCacheProduct(env, prod);
+              if (res.shopping && res.shopping.length > 0) fetchedCount++;
+            }
+            return new Response(JSON.stringify({ ok: true, count: fetchedCount, total: targets.length }), { headers });
+          }
+
+          if (body.action === 'creditAff' && env.RADAR_DB) {
+            const key = 'aff:' + body.targetUser;
+            const aff = await env.RADAR_DB.get(key, 'json');
+            if (aff) {
+              aff.balance = Number(((aff.balance || 0) + Number(body.amount || 0)).toFixed(2));
+              aff.sales = (aff.sales || 0) + 1;
+              await env.RADAR_DB.put(key, JSON.stringify(aff));
+            }
+            return new Response(JSON.stringify({ ok: true }), { headers });
+          }
+
           if (body.action === 'saveConfig' && env.RADAR_DB) {
             const oldCfg = (await env.RADAR_DB.get('site_config', 'json')) || getDefaultConfig();
             const newCfg = { ...oldCfg, ...body.config };
@@ -171,7 +224,7 @@ export default {
             const aff = await env.RADAR_DB.get(key, 'json');
             if (aff) {
               aff.messages = aff.messages || [];
-              aff.messages.push({ sender: 'admin', text: body.msg, time: new Date().toLocaleTimeString('ar-EG') });
+              aff.messages.push({ sender: 'admin', text: body.msg, time: new Date().toLocaleTimeString('ar-SA') });
               await env.RADAR_DB.put(key, JSON.stringify(aff));
             }
             return new Response(JSON.stringify({ ok: true }), { headers });
@@ -190,11 +243,80 @@ export default {
       }
     }
 
-    return new Response(renderUI(url.searchParams.get('p') || ''), {
+    const initProd = (url.searchParams.get('p') || '').trim();
+    let ssrData = null;
+    if (initProd && env.RADAR_DB) {
+      ssrData = await env.RADAR_DB.get('search:' + initProd.toLowerCase(), 'json');
+    }
+
+    return new Response(renderUI(initProd, ssrData, url.origin), {
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });
+  },
+
+  async scheduled(event, env, ctx) {
+    if (!env.RADAR_DB) return;
+    const allProds = getCurrentSeasonProducts();
+    const cursor = Number((await env.RADAR_DB.get('agent_cursor')) || 0);
+    const batchSize = 7;
+    const batch = [];
+    for (let i = 0; i < batchSize; i++) {
+      batch.push(allProds[(cursor + i) % allProds.length]);
+    }
+    await env.RADAR_DB.put('agent_cursor', String((cursor + batchSize) % allProds.length));
+    for (const prod of batch) {
+      await fetchAndCacheProduct(env, prod);
+    }
   }
 };
+async function fetchAndCacheProduct(env, rawQuery) {
+  const cleanQ = (rawQuery || '').trim().toLowerCase();
+  if (!cleanQ) return { shopping: [] };
+
+  const cfg = (env.RADAR_DB && await env.RADAR_DB.get('site_config', 'json')) || getDefaultConfig();
+  const apiKey = cfg.serperKey || env.SERPER_API_KEY;
+  const cacheKey = 'search:' + cleanQ;
+
+  if (env.RADAR_DB) {
+    const cached = await env.RADAR_DB.get(cacheKey, 'json');
+    if (cached && (Date.now() - cached.ts < 24 * 3600 * 1000)) {
+      await bumpStat(env, 'cacheHits');
+      return { ...cached, fromCache: true };
+    }
+    const seoList = (await env.RADAR_DB.get('seo_queries', 'json')) || [];
+    if (!seoList.includes(rawQuery.trim())) {
+      seoList.unshift(rawQuery.trim());
+      await env.RADAR_DB.put('seo_queries', JSON.stringify(seoList.slice(0, 300)));
+    }
+  }
+
+  let shopping = [];
+  if (apiKey) {
+    const sRes = await fetch('https://serper.dev', {
+      method: 'POST',
+      headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: rawQuery.trim(), gl: 'sa', hl: 'ar' })
+    });
+    const sData = await sRes.json();
+    shopping = filterAccessories(rawQuery.trim(), sData.shopping || []);
+    await bumpStat(env, 'serperCalls');
+  }
+
+  const payload = { ts: Date.now(), shopping };
+  if (env.RADAR_DB && shopping.length > 0) {
+    await env.RADAR_DB.put(cacheKey, JSON.stringify(payload), { expirationTtl: 86400 });
+  }
+  return { ...payload, fromCache: false };
+}
+
+function filterAccessories(query, items) {
+  const qLower = query.toLowerCase();
+  const isMainDevice = /(آيفون|ايفون|iphone|جالكسي|galaxy|ايباد|ipad|ماك بوك|macbook|بلايستيشن|ps5|شاشة|tv|ماكينة|قلاية|مكنسة|سماعة|airpods|ساعة)/i.test(qLower);
+  if (!isMainDevice) return items;
+  const junkWords = /(كفر|جراب|حافظة|غلاف|استيكر|حماية شاشة|شاحن|كيبل|سلك|قطعة غيار|فلتر|حامل|base|case|cover|strap|cable|charger)/i;
+  const filtered = items.filter(i => !junkWords.test(i.title || ''));
+  return filtered.length > 0 ? filtered : items;
+}
 
 async function bumpStat(env, field) {
   if (!env.RADAR_DB) return;
@@ -216,9 +338,8 @@ async function trackClick(env, ref, store, product) {
 
   if (ref && ref !== 'direct') {
     const key = 'aff:' + ref;
-    const aff = (await env.RADAR_DB.get(key, 'json')) || { username: ref, country: 'SA', visits: 0, clicks: 0, balance: 0, recruits: [], messages: [] };
+    const aff = (await env.RADAR_DB.get(key, 'json')) || { username: ref, country: 'SA', visits: 0, clicks: 0, sales: 0, balance: 0, recruits: [], messages: [] };
     aff.clicks = (aff.clicks || 0) + 1;
-    aff.balance = Number(((aff.balance || 0) + 0.25).toFixed(2));
     await env.RADAR_DB.put(key, JSON.stringify(aff));
   }
 }
@@ -226,8 +347,8 @@ async function trackClick(env, ref, store, product) {
 function getDefaultConfig() {
   return {
     showBanner: true,
-    bannerText: '🏆 تحدي الـ 10 أيام: 500 ريال مكافأة إضافية لأول مسوق يحقق 100 عملية شراء + 50% من صافي العمولة!',
-    broadcastMsg: '🔥 رسالة للإبطال: ركزوا الأسبوع ده على الآيفون والعطور، العمولات مضاعفة!',
+    bannerText: '🏆 تحدي الـ 10 أيام: 500 ريال مكافأة إضافية لأول مسوق يحقق 100 عملية شراء مؤكدة + 50% من صافي العمولة!',
+    broadcastMsg: '🔥 رسالة للأبطال: ركزوا الأسبوع ده على ماكينات القهوة والآيفون والعطور، العمولات مضاعفة!',
     countdownEnd: Date.now() + 10 * 24 * 3600 * 1000,
     amazonTag: 'radartawfeer-21',
     noonCode: 'NDB357',
@@ -237,14 +358,57 @@ function getDefaultConfig() {
     serperKey: ''
   };
 }
-function renderUI(initProd) {
+
+function escHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function renderUI(initProd, ssrData, origin) {
+  const safeProd = escHtml(initProd);
+  const items = (ssrData && ssrData.shopping) || [];
+  const seasonProds = getCurrentSeasonProducts();
+  let schemaJson = '';
+  let ssrHtml = '';
+
+  if (initProd && items.length > 0) {
+    const prices = items.map(i => parseFloat(String(i.price || '').replace(/[^0-9.]/g, ''))).filter(n => !isNaN(n) && n > 0);
+    const lowPrice = prices.length ? Math.min(...prices) : 0;
+    const highPrice = prices.length ? Math.max(...prices) : 0;
+
+    if (lowPrice > 0) {
+      schemaJson = `<script type="application/ld+json">${JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: initProd,
+        image: items[0].imageUrl || '',
+        description: `مقارنة أسعار ${initProd} في أمازون السعودية، نون، جرير، إكسترا وأي هيرب بالريال السعودي.`,
+        offers: {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'SAR',
+          lowPrice: lowPrice,
+          highPrice: highPrice,
+          offerCount: items.length
+        }
+      })}</script>`;
+    }
+
+    ssrHtml = `<div class="card"><div class="card-top"><div><h2>مقارنة أسعار ${safeProd} في السعودية (تحديث مباشر)</h2><p style="font-size:0.84rem; color:var(--muted);">أقل سعر مسجل: <strong>${lowPrice} ر.س</strong> — جاري تحديث العروض الحية...</p></div></div><div>` +
+      items.slice(0, 6).map(i => `<div class="row"><div><strong>${escHtml(i.source || 'متجر سعودي')}</strong><div style="font-size:0.8rem; color:var(--muted);">${escHtml(i.title || '')}</div></div><div class="price">${escHtml(i.price || '')}</div></div>`).join('') +
+      `</div></div>`;
+  }
+
+  const hotTagsHtml = seasonProds.slice(0, 12).map(p => `<button class="tag" data-q="${escHtml(p)}">🔥 ${escHtml(p)}</button>`).join('');
+  const seoLinksHtml = seasonProds.map(p => `<a href="/?p=${encodeURIComponent(p)}" style="color:var(--primary); text-decoration:none; font-size:0.82rem; background:#fff; padding:4px 10px; border-radius:8px; border:1px solid var(--border);">${escHtml(p)}</a>`).join('');
+
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${initProd ? 'أرخص سعر ' + initProd + ' في السعودية اليوم | أرخصلك' : 'أرخصلك السعودية | محرك مقارنة الأسعار والكوبونات الذكي'}</title>
-  <meta name="description" content="قارن أسعار ${initProd || 'أشهر المنتجات'} في أمازون السعودية، نون، جرير، إكسترا، شي إن، وأي هيرب بالريال السعودي مع كوبونات خصم فورية.">
+  <title>${safeProd ? 'أرخص سعر ' + safeProd + ' في السعودية اليوم (أمازون vs نون vs جرير) | أرخصلك' : 'أرخصلك السعودية | محرك مقارنة الأسعار والكوبونات الذكي'}</title>
+  <meta name="description" content="قارن أسعار ${safeProd || 'أشهر المنتجات'} في أمازون السعودية، نون، جرير، إكسترا، شي إن، وأي هيرب بالريال السعودي مع كوبونات خصم فورية.">
+  <link rel="canonical" href="${origin}/${safeProd ? '?p=' + encodeURIComponent(initProd) : ''}">
+  ${schemaJson}
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root { --primary: #006c35; --dark: #004d26; --gold: #d97706; --bg: #f4f7f5; --card: #fff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
@@ -259,13 +423,14 @@ function renderUI(initProd) {
     .logo { font-size: 1.35rem; font-weight: 900; color: var(--primary); text-decoration: none; }
     .nav-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .btn-s { padding: 7px 13px; border-radius: 99px; font-weight: 800; font-size: 0.84rem; }
-    .hero { max-width: 820px; margin: 28px auto 18px; padding: 0 16px; text-align: center; }
+    .hero { max-width: 860px; margin: 28px auto 18px; padding: 0 16px; text-align: center; }
     .hero h1 { font-size: clamp(1.45rem, 4vw, 2.2rem); font-weight: 900; margin-bottom: 8px; }
     .search-box { display: flex; background: #fff; padding: 6px; border-radius: 99px; border: 2px solid var(--primary); max-width: 650px; margin: 16px auto; box-shadow: 0 10px 25px rgba(0,108,53,0.1); }
     .search-box input { flex: 1; border: none; padding: 10px 16px; font-size: 1rem; background: transparent; }
     .btn-search { background: var(--primary); color: #fff; font-weight: 800; padding: 10px 24px; border-radius: 99px; }
     .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-    .tag { background: #fff; border: 1px solid var(--border); padding: 5px 12px; border-radius: 99px; font-size: 0.82rem; font-weight: 700; }
+    .tag { background: #fff; border: 1px solid var(--border); padding: 6px 13px; border-radius: 99px; font-size: 0.82rem; font-weight: 700; }
+    .tag:hover { border-color: var(--primary); color: var(--primary); }
     .container { max-width: 860px; margin: 0 auto 50px; padding: 0 16px; }
     .status { background: #fff; padding: 12px; border-radius: 12px; text-align: center; font-weight: 800; color: var(--primary); border: 1px solid var(--border); margin-bottom: 18px; }
     .card { background: #fff; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 8px 20px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 22px; }
@@ -278,10 +443,13 @@ function renderUI(initProd) {
     .price { font-size: 1.15rem; font-weight: 900; color: var(--dark); }
     .btn-go { background: var(--primary); color: #fff; padding: 8px 16px; border-radius: 10px; font-weight: 800; font-size: 0.88rem; text-decoration: none; display: inline-block; }
     .btn-ad { background: #f1f5f9; color: var(--text); padding: 8px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; }
+    .seo-hub { margin-top: 28px; padding: 18px; background: #fff; border-radius: 16px; border: 1px solid var(--border); }
+    .seo-hub h3 { font-size: 1rem; margin-bottom: 10px; color: var(--dark); }
+    .seo-links { display: flex; flex-wrap: wrap; gap: 8px; }
     footer { background: #fff; border-top: 1px solid var(--border); padding: 22px; text-align: center; color: var(--muted); font-size: 0.86rem; }
     .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
     .modal.open { display: flex; }
-    .modal-body { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; border-radius: 16px; padding: 22px; position: relative; }
+    .modal-body { background: #fff; width: 100%; max-width: 580px; max-height: 88vh; overflow-y: auto; border-radius: 16px; padding: 22px; position: relative; }
     .close-btn { position: absolute; top: 14px; left: 14px; background: #f1f5f9; width: 30px; height: 30px; border-radius: 50%; font-weight: 900; }
     .fg { margin-bottom: 11px; }
     .fg label { display: block; font-weight: 700; font-size: 0.86rem; margin-bottom: 4px; }
@@ -297,7 +465,7 @@ function renderUI(initProd) {
 </head>
 <body>
   <div class="banner" id="topBanner">
-    <span id="bannerTxt">🏆 تحدي الـ 10 أيام: 500 ريال مكافأة إضافية لأول مسوق يحقق 100 عملية شراء!</span>
+    <span id="bannerTxt">🏆 تحدي الـ 10 أيام: 500 ريال مكافأة إضافية لأول مسوق يحقق 100 عملية شراء مؤكدة!</span>
     <span class="timer" id="timerBox">10d 00:00:00</span>
   </div>
   <header>
@@ -314,26 +482,24 @@ function renderUI(initProd) {
     <h1 id="hTitle">قارن الأسعار الحقيقية في متاجر السعودية بضغطة زر!</h1>
     <p id="hSub" style="color:var(--muted);">نستخرج لك السعر الحقيقي وصورة المنتج من أمازون، نون، جرير، إكسترا، شي إن، وأي هيرب مرتبة من الأرخص للأغلى.</p>
     <form class="search-box" id="sForm">
-      <input type="text" id="qIn" value="${initProd}" placeholder="اكتب اسم المنتج (آيفون 16 برو، عطر سوفاج، واي بروتين)..." required>
+      <input type="text" id="qIn" value="${safeProd}" placeholder="اكتب اسم المنتج (ماكينة قهوة ديلونجي، قلاية فيليبس، آيفون 16 برو)..." required>
       <button type="submit" class="btn-search" id="sBtn">قارن الآن</button>
     </form>
-    <div class="tags">
-      <button class="tag" data-q="آيفون 16 برو">📱 آيفون 16 برو</button>
-      <button class="tag" data-q="عطر سوفاج ديور">✨ عطر سوفاج</button>
-      <button class="tag" data-q="واي بروتين ايزو">💊 واي بروتين</button>
-      <button class="tag" data-q="ماكينة قهوة ديلونجي">☕ ماكينة قهوة</button>
-      <button class="tag" data-q="حذاء نايك">👟 حذاء نايك</button>
-    </div>
+    <div class="tags">${hotTagsHtml}</div>
   </section>
   <main class="container">
     <div class="status" id="stBar">🇸🇦 جاهز للمقارنة الفورية في متاجر السعودية (SAR)</div>
-    <div id="resBox"></div>
+    <div id="resBox">${ssrHtml}</div>
+    <div class="seo-hub">
+      <h3>📌 الأكثر بحثاً ومقارنة في السعودية هذا الموسم:</h3>
+      <div class="seo-links">${seoLinksHtml}</div>
+    </div>
   </main>
   <footer>
     <p>منصة <strong>أرخصلك</strong> — محرك مقارنة الأسعار الذكي للخليج والسعودية © 2026 <button data-open="admModal" style="background:none; font-size:1.1rem;">⚙</button></p>
   </footer>
 
-  <!-- AFFILIATE DASHBOARD & MULTI-LEVEL RECRUITMENT -->
+  <!-- AFFILIATE DASHBOARD -->
   <div class="modal" id="affModal">
     <div class="modal-body">
       <button class="close-btn" data-close>✕</button>
@@ -354,7 +520,7 @@ function renderUI(initProd) {
         <div class="grid-3">
           <div class="stat-box"><strong id="aClicks">0</strong><span>نقرات الشراء</span></div>
           <div class="stat-box"><strong id="aRecruits">0</strong><span>فريقك (مسوقين)</span></div>
-          <div class="stat-box"><strong id="aBal">0 ر.س</strong><span>مستحقاتك</span></div>
+          <div class="stat-box"><strong id="aBal">0 ر.س</strong><span>الأرباح المؤكدة</span></div>
         </div>
         <div class="fg">
           <label>1. رابطك لنشر المنتجات للعملاء:</label>
@@ -362,19 +528,19 @@ function renderUI(initProd) {
           <button class="btn-full" data-copyin="aProdLink" style="margin-top:5px; background:#0f172a;">📋 نسخ رابط العملاء</button>
         </div>
         <div class="fg">
-          <label>2. رابط تجنيد مسوقين جدد تحتك (للمكافآت الإضافية):</label>
+          <label>2. رابط تجنيد مسوقين جدد تحتك:</label>
           <input type="text" id="aTeamLink" class="fc" readonly style="direction:ltr; background:#f8fafc;">
           <button class="btn-full" data-copyin="aTeamLink" style="margin-top:5px; background:var(--gold);">🤝 نسخ رابط تجنيد المسوقين</button>
         </div>
         <hr style="margin:12px 0;">
-        <h4>💬 تواصل مباشر مع الإدارة (محفوظ باسمك):</h4>
+        <h4>💬 تواصل مباشر مع الإدارة:</h4>
         <div class="chat-box" id="affChatBox"></div>
         <div style="display:flex; gap:6px; margin-bottom:12px;">
           <input type="text" id="affChatIn" class="fc" placeholder="اكتب رسالتك للإدارة...">
           <button class="btn-go" id="affSendChat">إرسال</button>
         </div>
         <hr style="margin:12px 0;">
-        <h4>💸 سحب مستحقاتك:</h4>
+        <h4>💸 سحب مستحقاتك المؤكدة:</h4>
         <div class="fg"><select id="wMethod" class="fc"></select></div>
         <div class="fg"><input type="text" id="wDetails" class="fc" placeholder="رقم المحفظة / الآيبان / باي بال"></div>
         <button class="btn-full" id="wReqBtn" style="background:#059669;">طلب سحب الأرباح 📩</button>
@@ -406,11 +572,19 @@ function renderUI(initProd) {
           <div class="stat-box"><strong id="stCache">0</strong><span>Cache</span></div>
           <div class="stat-box"><strong id="stClicks">0</strong><span>إجمالي النقرات</span></div>
         </div>
+
+        <div style="background:#ecfdf5; border:1px solid #059669; padding:12px; border-radius:12px; margin-bottom:12px;">
+          <h4 style="color:#065f46; margin-bottom:6px;">🤖 وكيل الأرشفة وجلب المنتجات (Auto-SEO Agent)</h4>
+          <p style="font-size:0.8rem; color:#047857; margin-bottom:8px;">اكتب قائمة منتجات (كل منتج في سطر) أو اتركها فارغة لجلب أقوى 8 منتجات للموسم الحالي وتحديث خريطة جوجل:</p>
+          <textarea id="agentProds" class="fc" rows="3" placeholder="مثال:&#10;ماكينة قهوة ديلونجي&#10;قلاية هوائية فيليبس"></textarea>
+          <button class="btn-full" id="runAgentBtn" style="margin-top:6px; background:#059669;">⚡ تشغيل الوكيل وحقن الصفحات في جوجل</button>
+        </div>
+
         <div class="fg"><label>🔑 مفتاح جوجل شوبنج (Serper API Key):</label><input type="text" id="cSerper" class="fc" placeholder="اتركه فارغاً للإبقاء على المفتاح المحفوظ"></div>
         <div class="fg"><label><input type="checkbox" id="cShowBan"> إظهار شريط المنافسة والعداد التنازلي</label></div>
         <div class="fg"><label>نص شريط المنافسة:</label><input type="text" id="cBanTxt" class="fc"></div>
         <div class="fg"><label>مدة العداد التنازلي من الآن (بالأيام):</label><input type="number" id="cDays" class="fc" value="10"></div>
-        <div class="fg"><label>📢 رسالة جماعية / مكافأة لأعلى 5 مسوقين (تظهر جوه لوحتهم):</label><input type="text" id="cBroad" class="fc"></div>
+        <div class="fg"><label>📢 رسالة جماعية للمسوقين:</label><input type="text" id="cBroad" class="fc"></div>
         <div class="fg"><label>كود نون السعودية:</label><input type="text" id="cNoon" class="fc"></div>
         <div class="fg"><label>كود أي هيرب:</label><input type="text" id="cIherb" class="fc"></div>
         <div class="fg"><label>معرف لينك عربي (جرير وإكسترا):</label><input type="text" id="cLa" class="fc"></div>
@@ -420,7 +594,7 @@ function renderUI(initProd) {
         <h4>📊 أداء المتاجر (النقرات لكل موقع):</h4>
         <div id="admStores" class="chat-box"></div>
 
-        <h4>🏆 أعلى 5 مسوقين + الشات الخاص لكل مسوق:</h4>
+        <h4>🏆 أعلى 5 مسوقين + إضافة عمولة مؤكدة:</h4>
         <div id="admTopAffs" class="chat-box"></div>
 
         <h4>💸 طلبات سحب المسوقين:</h4>
@@ -485,8 +659,9 @@ function renderUI(initProd) {
 
       async function doSearch(query) {
         const st = document.getElementById('stBar'), box = document.getElementById('resBox');
-        st.textContent = '⚡ جاري جلب الأسعار الحقيقية وصورة "' + query + '"...';
-        box.innerHTML = '';
+        st.textContent = '⚡ جاري مقارنة الأسعار الحقيقية لـ "' + query + '"...';
+        const newUrl = window.location.origin + '/?p=' + encodeURIComponent(query);
+        window.history.replaceState({}, '', newUrl);
 
         const r = await fetch('/api/search', { method: 'POST', body: JSON.stringify({ query }) });
         const data = await r.json();
@@ -506,7 +681,6 @@ function renderUI(initProd) {
           { k: 'nike', n: 'نايك السعودية', m: ['nike', 'نايك'], cp: '' }
         ];
 
-        // Match ONLY stores with real prices (no filler text)
         let matched = [];
         catalog.forEach(c => {
           const hit = items.find(i => c.m.some(w => (i.source || '').toLowerCase().includes(w)));
@@ -515,30 +689,33 @@ function renderUI(initProd) {
           }
         });
 
-        // Fallback if Google Shopping returned other trusted KSA stores or 0 results
         if (matched.length === 0 && items.length > 0) {
           matched = items.slice(0, 5).map(i => ({
-            k: 'amazon', n: i.source || 'متجر سعودي', price: i.price, num: parsePrice(i.price), cp: '', img: i.imageUrl
+            k: 'amazon', n: i.source || 'متجر سعودي', price: i.price, num: parsePrice(i.price), img: i.imageUrl, cp: ''
           }));
         }
 
         if (matched.length === 0) {
-          st.textContent = '⚠️ تأكد من إضافة مفتاح Serper الصحيح في لوحة الأدمن ⚙ ثم مسح الكاش لعرض الأسعار الحقيقية.';
+          box.innerHTML = '<div class="card" style="padding:20px; text-align:center;"><p style="margin-bottom:12px;">لم نجد أسعاراً مطابقة بدقة حالياً، ابحث مباشرة في أكبر المتاجر:</p><div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;"><a href="/go?s=amazon&q=' + encodeURIComponent(query) + '&ref=' + encodeURIComponent(activeRef) + '" target="_blank" class="btn-go">أمازون السعودية ↗</a><a href="/go?s=noon&q=' + encodeURIComponent(query) + '&ref=' + encodeURIComponent(activeRef) + '" target="_blank" class="btn-go" style="background:#d97706;">نون السعودية ↗</a></div></div>';
+          st.textContent = '⚠️ جرب كتابة اسم المنتج بدقة أكبر';
           return;
         }
 
         matched.sort((a, b) => a.num - b.num);
         const prodImg = matched.find(x => x.img)?.img || '';
-        const shortUrl = window.location.origin + '/?p=' + encodeURIComponent(query) + (activeRef !== 'direct' ? '&ref=' + activeRef : '');
+        const shortUrl = window.location.origin + '/?p=' + encodeURIComponent(query) + (activeRef !== 'direct' ? '&ref=' + encodeURIComponent(activeRef) : '');
+        const maxPrice = matched[matched.length - 1].num;
+        const minPrice = matched[0].num;
+        const diffSave = (maxPrice < 900000 && maxPrice > minPrice) ? Math.round(maxPrice - minPrice) : 0;
 
         const rowsHTML = matched.map((m, idx) => {
           const isBest = idx === 0;
           const goUrl = '/go?s=' + m.k + '&q=' + encodeURIComponent(query) + '&ref=' + encodeURIComponent(activeRef);
-          const shareMsg = encodeURIComponent('🔥 وفّرت لك "' + query + '" بأقل سعر في السعودية (' + m.price + ') من ' + m.n + '! ' + (m.cp ? 'استخدم كود الخصم: ' + m.cp + ' ' : '') + 'اطلبه مباشرة من هنا: ' + shortUrl);
+          const shareMsg = encodeURIComponent('🔥 وفّرت لك "' + query + '" بأقل سعر في السعودية (' + m.price + ') من ' + m.n + '! ' + (m.cp ? 'استخدم كود الخصم: ' + m.cp + ' ' : '') + 'قارن واطلب من هنا: ' + shortUrl);
           return '<div class="row ' + (isBest ? 'best' : '') + '"><div><strong>' + m.n + '</strong> ' + (isBest ? '<span class="badge-best">الأرخص 🏆</span> ' : '') + (m.cp ? '<button class="badge-cp" data-cp="' + m.cp + '">🏷 كود: ' + m.cp + '</button>' : '') + '</div><div style="display:flex; align-items:center; gap:8px;"><span class="price">' + m.price + '</span><button class="btn-ad" data-share="' + shareMsg + '">📢 مشاركة</button><a href="' + goUrl + '" target="_blank" class="btn-go" data-autocode="' + m.cp + '">شراء ↗</a></div></div>';
         }).join('');
 
-        box.innerHTML = '<div class="card"><div class="card-top">' + (prodImg ? '<img src="' + prodImg + '" alt="' + query + '">' : '') + '<div><h2 style="font-size:1.1rem; font-weight:800;">' + query + '</h2><p style="font-size:0.82rem; color:var(--muted);">مقارنة الأسعار الحقيقية المرتبة من الأرخص للأغلى</p></div></div><div>' + rowsHTML + '</div></div>';
+        box.innerHTML = '<div class="card"><div class="card-top">' + (prodImg ? '<img src="' + prodImg + '" alt="' + query + '">' : '') + '<div><h2 style="font-size:1.1rem; font-weight:800;">' + query + '</h2><p style="font-size:0.82rem; color:var(--muted);">مقارنة الأسعار الحقيقية المرتبة من الأرخص للأغلى' + (diffSave > 5 ? ' — <strong style="color:#059669;">وفّر حتى ' + diffSave + ' ر.س!</strong>' : '') + '</p></div></div><div>' + rowsHTML + '</div></div>';
         st.textContent = '✅ تم العثور على ' + matched.length + ' عروض حقيقية لـ "' + query + '"';
       }
 
@@ -598,7 +775,9 @@ function renderUI(initProd) {
       document.getElementById('wReqBtn').addEventListener('click', async () => {
         const username = document.getElementById('affUser').value.trim(), method = document.getElementById('wMethod').value, details = document.getElementById('wDetails').value.trim();
         if (!details) return toast('اكتب بيانات الحساب');
-        await fetch('/api/affiliate', { method: 'POST', body: JSON.stringify({ action: 'withdraw', username, method, details }) });
+        const r = await fetch('/api/affiliate', { method: 'POST', body: JSON.stringify({ action: 'withdraw', username, method, details }) });
+        const out = await r.json();
+        if (!out.ok) return toast(out.error || 'خطأ');
         toast('تم إرسال طلب السحب للإدارة بنجاح!');
       });
 
@@ -622,9 +801,22 @@ function renderUI(initProd) {
         const storesObj = d.stats.byStore || {};
         document.getElementById('admStores').innerHTML = Object.keys(storesObj).map(k => '<div>🏪 <strong>' + k + '</strong>: ' + storesObj[k] + ' نقرة</div>').join('') || 'لا توجد نقرات مسجلة بعد';
 
-        document.getElementById('admTopAffs').innerHTML = d.affiliates.slice(0, 5).map((a, i) => '<div style="border-bottom:1px solid #e2e8f0; padding:6px 0;"><strong>#' + (i+1) + ' ' + a.username + '</strong> (' + a.country + ') — نقرات: ' + a.clicks + ' | فريق: ' + (a.recruits||[]).length + ' | رصيد: ' + a.balance + ' ر.س<br><small>آخر رسالة: ' + ((a.messages||[]).slice(-1)[0]?.text || 'لا يوجد') + '</small> <button class="btn-ad" onclick="replyToAff(\'' + a.username + '\')">رد ↩</button></div>').join('') || 'لا يوجد مسوقين بعد';
+        document.getElementById('admTopAffs').innerHTML = d.affiliates.slice(0, 10).map((a, i) => '<div style="border-bottom:1px solid #e2e8f0; padding:6px 0;"><strong>#' + (i+1) + ' ' + a.username + '</strong> (' + a.country + ') — نقرات: ' + a.clicks + ' | مبيعات: ' + (a.sales||0) + ' | رصيد: ' + a.balance + ' ر.س<br><small>آخر رسالة: ' + ((a.messages||[]).slice(-1)[0]?.text || 'لا يوجد') + '</small> <button class="btn-ad" onclick="replyToAff(\'' + a.username + '\')">رد ↩</button> <button class="btn-ad" style="background:#dcfce7;" onclick="creditToAff(\'' + a.username + '\')">+ عمولة مؤكدة 💰</button></div>').join('') || 'لا يوجد مسوقين بعد';
 
         document.getElementById('admWithdraws').innerHTML = d.withdrawals.map(w => '<div>💸 <strong>' + w.username + '</strong> (' + w.country + ') — ' + w.method + ': ' + w.details + ' (' + w.amount + ' ر.س)</div>').join('') || 'لا توجد طلبات سحب';
+      });
+
+      document.getElementById('runAgentBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('runAgentBtn');
+        btn.textContent = '⏳ جاري سحب الأسعار وحقن صفحات SEO...';
+        btn.disabled = true;
+        const products = document.getElementById('agentProds').value;
+        const r = await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'runAutoAgent', products }) });
+        const out = await r.json();
+        btn.textContent = '⚡ تشغيل الوكيل وحقن الصفحات في جوجل';
+        btn.disabled = false;
+        if (out.ok) toast('✅ نجح الوكيل! تم تحديث وحقن ' + out.count + ' من ' + out.total + ' منتج في خريطة جوجل!');
+        else toast(out.error || 'حدث خطأ');
       });
 
       window.replyToAff = async (targetUser) => {
@@ -632,6 +824,13 @@ function renderUI(initProd) {
         if (!msg) return;
         await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'replyAff', targetUser, msg }) });
         toast('تم إرسال الرد للمسوق ' + targetUser);
+      };
+
+      window.creditToAff = async (targetUser) => {
+        const amount = prompt('أدخل قيمة العمولة المؤكدة بالريال السعودي للمسوق ' + targetUser + ':');
+        if (!amount || isNaN(amount)) return;
+        await fetch('/api/admin', { method: 'POST', body: JSON.stringify({ password: admPass, action: 'creditAff', targetUser, amount }) });
+        toast('تمت إضافة ' + amount + ' ر.س إلى رصيد ' + targetUser);
       };
 
       document.getElementById('saveCfgBtn').addEventListener('click', async () => {
