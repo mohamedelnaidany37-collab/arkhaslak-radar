@@ -368,12 +368,10 @@ function escHtml(str) {
 function parsePriceNum(str) {
   if (!str) return 0;
   const ar = '٠١٢٣٤٥٦٧٨٩';
-  const clean = String(str).replace(/[٠-٩]/g, d => ar.indexOf(d)).replace(/٬/g, '').replace(/,/g, '').replace(/٫/g, '.');
-  const m = clean.match(/[0-9]+(\.[0-9]+)?/);
-  return m ? parseFloat(m[0]) : 0;
-}
+  const clean = String(str).replace(/[٠-٩]/g, d => ar.indexOf(d)).replace(/[\u066C,]/g, '').replace(/\u066B/g, '.');
 
-function renderUI(initProd, ssrData, origin) {
+        var e = String(str).replace(/[٠-٩]/g, function(d) { return arabicNums.indexOf(d); }).replace(/[\u066C,]/g, '').replace(/\u066B/g, '.');
+  
 
 
   const items = (ssrData && ssrData.shopping) || [];
